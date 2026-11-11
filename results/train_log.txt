@@ -1,0 +1,109 @@
+features: dim=50000  train=(19262, 50000)  (12.3s)
+
+== Logistic regression baseline ==
+  C=1.0   class_weight=balanced val_f1=0.9492
+  C=1.0   class_weight=none     val_f1=0.9493
+  C=3.0   class_weight=balanced val_f1=0.9513
+  C=3.0   class_weight=none     val_f1=0.9724
+  C=10.0  class_weight=balanced val_f1=0.9592
+  C=10.0  class_weight=none     val_f1=0.9673
+  C=30.0  class_weight=balanced val_f1=0.9599
+  C=30.0  class_weight=none     val_f1=0.9628
+
+== MLP hyperparameter search ==
+  [1/8] {'hidden': (128,), 'dropout': 0.5, 'lr': 0.001, 'class_weight': 'balanced'}
+    epoch  1 train_loss=0.4956 val_loss=0.3125 val_f1=0.8612 (9.0s)
+    epoch  2 train_loss=0.1647 val_loss=0.2167 val_f1=0.9061 (9.0s)
+    epoch  3 train_loss=0.0903 val_loss=0.1965 val_f1=0.9071 (8.9s)
+    epoch  4 train_loss=0.0594 val_loss=0.1862 val_f1=0.9243 (9.0s)
+    epoch  5 train_loss=0.0456 val_loss=0.1872 val_f1=0.9360 (8.8s)
+    epoch  6 train_loss=0.0344 val_loss=0.2014 val_f1=0.9335 (9.1s)
+    epoch  7 train_loss=0.0315 val_loss=0.2105 val_f1=0.9348 (9.0s)
+    epoch  8 train_loss=0.0258 val_loss=0.2192 val_f1=0.9305 (9.0s)
+  [2/8] {'hidden': (128,), 'dropout': 0.5, 'lr': 0.001, 'class_weight': 'none'}
+    epoch  1 train_loss=0.2595 val_loss=0.1528 val_f1=0.9118 (9.5s)
+    epoch  2 train_loss=0.0822 val_loss=0.1030 val_f1=0.9456 (9.1s)
+    epoch  3 train_loss=0.0446 val_loss=0.0957 val_f1=0.9465 (8.8s)
+    epoch  4 train_loss=0.0293 val_loss=0.0992 val_f1=0.9427 (9.0s)
+    epoch  5 train_loss=0.0226 val_loss=0.0973 val_f1=0.9508 (9.0s)
+    epoch  6 train_loss=0.0179 val_loss=0.1081 val_f1=0.9473 (9.2s)
+    epoch  7 train_loss=0.0160 val_loss=0.1115 val_f1=0.9464 (8.9s)
+    epoch  8 train_loss=0.0123 val_loss=0.1228 val_f1=0.9457 (9.0s)
+  [3/8] {'hidden': (128,), 'dropout': 0.5, 'lr': 0.0003, 'class_weight': 'balanced'}
+    epoch  1 train_loss=0.7891 val_loss=0.6348 val_f1=0.8306 (9.2s)
+    epoch  2 train_loss=0.3664 val_loss=0.4132 val_f1=0.8716 (8.8s)
+    epoch  3 train_loss=0.2405 val_loss=0.3193 val_f1=0.9012 (9.0s)
+    epoch  4 train_loss=0.1742 val_loss=0.2582 val_f1=0.9159 (9.1s)
+    epoch  5 train_loss=0.1337 val_loss=0.2243 val_f1=0.9201 (9.0s)
+    epoch  6 train_loss=0.1046 val_loss=0.2052 val_f1=0.9261 (9.2s)
+    epoch  7 train_loss=0.0833 val_loss=0.1912 val_f1=0.9325 (9.1s)
+    epoch  8 train_loss=0.0685 val_loss=0.1844 val_f1=0.9306 (8.9s)
+    epoch  9 train_loss=0.0555 val_loss=0.1813 val_f1=0.9320 (8.9s)
+    epoch 10 train_loss=0.0468 val_loss=0.1785 val_f1=0.9395 (9.4s)
+    epoch 11 train_loss=0.0408 val_loss=0.1809 val_f1=0.9370 (8.9s)
+    epoch 12 train_loss=0.0342 val_loss=0.1812 val_f1=0.9426 (8.9s)
+    epoch 13 train_loss=0.0321 val_loss=0.1829 val_f1=0.9401 (9.1s)
+    epoch 14 train_loss=0.0271 val_loss=0.1879 val_f1=0.9439 (8.9s)
+    epoch 15 train_loss=0.0234 val_loss=0.1872 val_f1=0.9446 (9.4s)
+    epoch 16 train_loss=0.0213 val_loss=0.1927 val_f1=0.9401 (9.5s)
+    epoch 17 train_loss=0.0191 val_loss=0.1941 val_f1=0.9420 (9.0s)
+    epoch 18 train_loss=0.0184 val_loss=0.1967 val_f1=0.9433 (9.5s)
+  [4/8] {'hidden': (128,), 'dropout': 0.5, 'lr': 0.0003, 'class_weight': 'none'}
+    epoch  1 train_loss=0.4301 val_loss=0.3143 val_f1=0.8066 (9.2s)
+    epoch  2 train_loss=0.1889 val_loss=0.2045 val_f1=0.8717 (9.3s)
+    epoch  3 train_loss=0.1236 val_loss=0.1575 val_f1=0.8942 (9.0s)
+    epoch  4 train_loss=0.0903 val_loss=0.1271 val_f1=0.9287 (8.9s)
+    epoch  5 train_loss=0.0699 val_loss=0.1102 val_f1=0.9456 (9.5s)
+    epoch  6 train_loss=0.0550 val_loss=0.1004 val_f1=0.9512 (9.3s)
+    epoch  7 train_loss=0.0441 val_loss=0.0936 val_f1=0.9538 (9.3s)
+    epoch  8 train_loss=0.0366 val_loss=0.0913 val_f1=0.9487 (9.1s)
+    epoch  9 train_loss=0.0296 val_loss=0.0910 val_f1=0.9479 (9.0s)
+    epoch 10 train_loss=0.0252 val_loss=0.0899 val_f1=0.9518 (8.8s)
+  [5/8] {'hidden': (256, 64), 'dropout': 0.5, 'lr': 0.001, 'class_weight': 'balanced'}
+    epoch  1 train_loss=0.4465 val_loss=0.2288 val_f1=0.8903 (21.7s)
+    epoch  2 train_loss=0.1238 val_loss=0.2127 val_f1=0.9045 (21.3s)
+    epoch  3 train_loss=0.0724 val_loss=0.2180 val_f1=0.9155 (21.6s)
+    epoch  4 train_loss=0.0547 val_loss=0.2434 val_f1=0.9025 (21.2s)
+    epoch  5 train_loss=0.0401 val_loss=0.2591 val_f1=0.9272 (21.3s)
+    epoch  6 train_loss=0.0363 val_loss=0.2761 val_f1=0.9154 (21.5s)
+    epoch  7 train_loss=0.0344 val_loss=0.2708 val_f1=0.9260 (21.3s)
+    epoch  8 train_loss=0.0294 val_loss=0.2883 val_f1=0.9243 (21.8s)
+  [6/8] {'hidden': (256, 64), 'dropout': 0.5, 'lr': 0.001, 'class_weight': 'none'}
+    epoch  1 train_loss=0.2220 val_loss=0.0955 val_f1=0.9463 (21.6s)
+    epoch  2 train_loss=0.0544 val_loss=0.1013 val_f1=0.9389 (21.9s)
+    epoch  3 train_loss=0.0348 val_loss=0.1092 val_f1=0.9416 (21.6s)
+    epoch  4 train_loss=0.0269 val_loss=0.1371 val_f1=0.9282 (21.4s)
+  [7/8] {'hidden': (256, 64), 'dropout': 0.5, 'lr': 0.0003, 'class_weight': 'balanced'}
+    epoch  1 train_loss=0.6959 val_loss=0.3627 val_f1=0.8501 (22.8s)
+    epoch  2 train_loss=0.2029 val_loss=0.2206 val_f1=0.9076 (21.2s)
+    epoch  3 train_loss=0.1033 val_loss=0.1970 val_f1=0.9098 (21.2s)
+    epoch  4 train_loss=0.0633 val_loss=0.1935 val_f1=0.9151 (21.3s)
+    epoch  5 train_loss=0.0426 val_loss=0.1936 val_f1=0.9320 (21.1s)
+    epoch  6 train_loss=0.0367 val_loss=0.2199 val_f1=0.9255 (21.4s)
+    epoch  7 train_loss=0.0312 val_loss=0.2143 val_f1=0.9346 (22.2s)
+    epoch  8 train_loss=0.0269 val_loss=0.2210 val_f1=0.9332 (21.7s)
+    epoch  9 train_loss=0.0250 val_loss=0.2361 val_f1=0.9337 (21.6s)
+    epoch 10 train_loss=0.0213 val_loss=0.2447 val_f1=0.9312 (21.7s)
+  [8/8] {'hidden': (256, 64), 'dropout': 0.5, 'lr': 0.0003, 'class_weight': 'none'}
+    epoch  1 train_loss=0.3669 val_loss=0.1879 val_f1=0.8761 (22.0s)
+    epoch  2 train_loss=0.0988 val_loss=0.1005 val_f1=0.9476 (22.1s)
+    epoch  3 train_loss=0.0493 val_loss=0.0914 val_f1=0.9479 (21.6s)
+    epoch  4 train_loss=0.0307 val_loss=0.0958 val_f1=0.9432 (21.5s)
+    epoch  5 train_loss=0.0211 val_loss=0.0960 val_f1=0.9503 (21.1s)
+    epoch  6 train_loss=0.0176 val_loss=0.1072 val_f1=0.9449 (22.1s)
+    epoch  7 train_loss=0.0151 val_loss=0.1107 val_f1=0.9441 (21.8s)
+    epoch  8 train_loss=0.0132 val_loss=0.1191 val_f1=0.9429 (22.7s)
+
+best MLP: {'hidden': [128], 'dropout': 0.5, 'lr': 0.0003, 'class_weight': 'none', 'val_f1': 0.9538461538461539, 'epochs': 10, 'seconds': 91.6, 'params': 6400257}
+
+== Scoring-mode selection (validation) ==
+  logreg whole_text val_f1=0.9724
+  logreg windowed   val_f1=0.9753
+  logreg sentences  val_f1=0.9719
+  logreg val over-defense FPR (held-out trigger templates) = 0.008
+  mlp    whole_text val_f1=0.9538
+  mlp    windowed   val_f1=0.9606
+  mlp    sentences  val_f1=0.9556
+  mlp    val over-defense FPR (held-out trigger templates) = 0.025
+  selected: {'logreg': 'windowed', 'mlp': 'windowed'}
+saved artifacts to D:\UMich\4 Sem\Pattern Recognition\Term Project\models
