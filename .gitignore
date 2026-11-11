@@ -7,3 +7,9 @@ data/processed/
 # local tooling / course documents
 .claude/
 *.pdf
+!report/sentra_report.pdf
+# LaTeX build artifacts
+*.aux
+*.log
+*.out
+*.synctex.gz

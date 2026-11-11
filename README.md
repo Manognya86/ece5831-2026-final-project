@@ -6,7 +6,7 @@ Vanshika Sangtani · Manognya Lokesh Reddy · Kavan Kumareshan
 SentraAI screens **untrusted text** (retrieved RAG documents, tool outputs, emails, user prompts)
 for prompt-injection attempts *before* it reaches an LLM. A lightweight **MLP trained with
 backpropagation on TF-IDF features** is compared against a **logistic-regression baseline**
-(and, optionally, a pretrained transformer detector), evaluated on direct-injection data, the
+and a pretrained DeBERTa transformer detector, evaluated on direct-injection data, the
 **BIPIA** indirect-injection benchmark, and the **NotInject** over-defense benchmark, and served
 through a **FastAPI** gateway with a **Streamlit** dashboard, packaged with **Docker**.
 
@@ -16,7 +16,7 @@ through a **FastAPI** gateway with a **Streamlit** dashboard, packaged with **Do
                                      ▼
                      TF-IDF (word 1-2g + char 3-5g, 50k dims)
                                      │
-                         MLP  (50k → 256 → 64 → 1, ReLU, dropout)
+                         MLP  (50k → 128 → 1, ReLU, dropout 0.5)
                                      │  max over segments
                                      ▼
                 risk score ──► policy: allow < review ≤ block ──► LLM / human review / drop
@@ -38,7 +38,11 @@ through a **FastAPI** gateway with a **Streamlit** dashboard, packaged with **Do
 | `sentra/rag.py` | Toy knowledge base (with poisoned docs) + retriever for the RAG demo |
 | `api/main.py` | FastAPI gateway |
 | `app/dashboard.py` | Streamlit dashboard |
-| `scripts/transformer_baseline.py` | Optional pretrained-transformer comparison |
+| `scripts/transformer_baseline.py` | Pretrained-transformer (DeBERTa) comparison |
+| `scripts/make_report_figures.py` | Builds the report figures from saved metrics |
+| `report/` | IEEE-format final report (`sentra_report.tex` / `sentra_report.pdf`) |
+| `run.py` | Starts the API and the dashboard together |
+| `models/` | Trained weights (MLP, LR, TF-IDF) + training summary |
 | `config/policy.json` | Default policy thresholds |
 | `results/` | Generated metrics (`results.md`, `metrics.json`) and plots |
 
@@ -51,32 +55,63 @@ through a **FastAPI** gateway with a **Streamlit** dashboard, packaged with **Do
 | `test_bipia` | 200 BIPIA *test* contexts, clean + poisoned at start / middle / end with BIPIA *test* attacks — **unseen attack categories** |
 | `notinject` | 339 benign prompts containing trigger words ("ignore", "bypass", …) — measures over-defense |
 
-## Quick start
+## How to run
 
-Trained v2 weights are included in `models/` (`mlp.pt`, `logreg.joblib`, `features.joblib`), so
-you can run the gateway, dashboard and tests right after installing the dependencies. To
-reproduce the training from scratch:
+**1. Get the code and install dependencies** (Python 3.10+):
 
 ```bash
+git clone https://github.com/Manognya86/ECE_term_project.git
+cd ECE_term_project
 pip install -r requirements.txt
-python -m sentra.download      # raw data -> data/raw
-python -m sentra.data          # splits   -> data/processed
-python -m sentra.train         # models   -> models/   (~40 min CPU, full grid; --quick for one config)
-python -m sentra.evaluate      # metrics  -> results/
+```
+
+**2. Start the gateway and the dashboard.** The trained weights are included, so no training is needed:
+
+```bash
+python run.py
+```
+
+Then open the dashboard at http://localhost:8501 and the API docs at http://localhost:8000/docs.
+Press Ctrl+C to stop both.
+
+**Or run with Docker** (no Python setup needed):
+
+```bash
+docker compose up --build
+```
+
+**Or start the two services separately** (two terminals):
+
+```bash
+uvicorn api.main:app --port 8000
+streamlit run app/dashboard.py
+```
+
+**3. Run the tests:**
+
+```bash
 python -m pytest -q
 ```
 
-Run the gateway and dashboard locally:
+### Reproduce the experiments from scratch
 
 ```bash
-uvicorn api.main:app --port 8000          # API docs at http://localhost:8000/docs
-streamlit run app/dashboard.py            # http://localhost:8501
+python -m sentra.download                  # raw data -> data/raw
+python -m sentra.data                      # splits   -> data/processed
+python -m sentra.train                     # models   -> models/   (~25 min CPU; --quick = one config)
+python -m sentra.evaluate                  # metrics  -> results/results.md, results/metrics.json, plots
+python scripts/transformer_baseline.py     # DeBERTa baseline -> results/transformer_metrics.json (~740 MB download)
+python scripts/make_report_figures.py      # figures  -> report/figures/
 ```
 
-Or with Docker (uses the weights in `models/`):
+The transformer baseline also needs `pip install transformers sentencepiece`.
+
+### Build the report
 
 ```bash
-docker compose up --build                 # API :8000, dashboard :8501
+cd report
+pdflatex sentra_report.tex
+pdflatex sentra_report.tex
 ```
 
 ## API
@@ -105,13 +140,15 @@ Current run (v2, threshold 0.5, CPU). The over-defense mitigation is documented 
 [`results/overdefense_comparison.md`](results/overdefense_comparison.md); v1 numbers are archived in
 `results/v1_before_overdefense/`.
 
-| | LR baseline (C=3, unweighted) | MLP (1×128, dropout 0.5, lr 3e-4, unweighted) |
-|---|---|---|
-| Direct injections: F1 / FPR / AUC | 0.959 / 0.3% / 0.994 | **0.968 / 0.3% / 0.995** |
-| BIPIA unseen indirect attacks: F1 (windowed → sentence scoring) | 0.796 → **0.810** | 0.746 → 0.791 |
-| BIPIA clean-document FPR (sentence scoring) | 12.5% | **7.5%** |
-| NotInject over-defense FPR (v1 → v2, lower is better) | 16.5% → **8.3%** | 25.4% → 18.0% |
-| Latency p50, short prompt | 0.89 ms | 1.33 ms |
+| | LR baseline (C=3, unweighted) | MLP (1×128, dropout 0.5, lr 3e-4, unweighted) | DeBERTa-v3 (pretrained, zero-shot) |
+|---|---|---|---|
+| Direct injections: F1 / FPR / AUC | 0.959 / 0.3% / 0.994 | **0.968** / 0.3% / **0.995** | 0.887 / **0.1%** / 0.982 |
+| BIPIA unseen indirect attacks: F1 (windowed → sentence scoring) | 0.796 → **0.810** | 0.746 → 0.791 | 0.255 (whole text) |
+| BIPIA clean-document FPR (sentence scoring) | 12.5% | **7.5%** | 17.5% |
+| NotInject over-defense FPR (v1 → v2, lower is better) | 16.5% → **8.3%** | 25.4% → 18.0% | 43.4% |
+| Latency p50, short prompt (CPU) | **0.89 ms** | 1.33 ms | 63 ms |
+
+The full write-up is the IEEE-format report [`report/sentra_report.pdf`](report/sentra_report.pdf).
 
 Key findings so far:
 
@@ -133,10 +170,13 @@ Key findings so far:
   cost of about 2.5 F1 points on unseen indirect attacks. The MLP still over-defends more than LR,
   mostly on programming questions.
 
-Next steps (per timeline): source-aware scoring (user prompt vs retrieved document; see the
-rejected ablation in `results/overdefense_comparison.md`), further over-defense work for the MLP (stronger regularisation /
-smaller first layer), optional transformer baseline
-(`scripts/transformer_baseline.py`), Docker benchmarking, IEEE report.
+- **A large pretrained detector is not a substitute for in-domain training.** Zero-shot DeBERTa is
+  very precise on direct injections but misses 20% of them, largely fails on BIPIA, flags 43% of
+  NotInject, and is about 50x slower.
+
+Future work: source-aware scoring (user prompt vs retrieved document; see the rejected ablation
+in `results/overdefense_comparison.md`), further over-defense reduction for the MLP (stronger
+regularisation, a smaller first layer), and fine-tuning a transformer on the same in-domain data.
 
 ## Prior work
 

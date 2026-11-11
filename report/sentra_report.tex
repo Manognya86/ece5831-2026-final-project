@@ -1,0 +1,358 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{multirow}
+\usepackage{cite}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figures/}}
+
+\begin{document}
+
+\title{SentraAI: A Deployable Neural Network-Based\\Prompt Injection Detection Gateway for AI Applications}
+
+\author{\IEEEauthorblockN{Vanshika Sangtani, Manognya Lokesh Reddy, Kavan Kumareshan}
+\IEEEauthorblockA{ECE 5831 -- Pattern Recognition and Neural Networks, Fall 2026\\
+University of Michigan}}
+
+\maketitle
+
+\begin{abstract}
+Large language models (LLMs) embedded in retrieval-augmented generation (RAG) systems and agents
+consume untrusted text such as retrieved documents, emails and tool outputs, which an attacker can use to smuggle
+instructions into the model's context. We present SentraAI, a lightweight gateway that scores
+untrusted text for prompt injection before it reaches an LLM. A multi-layer perceptron (MLP) trained
+with backpropagation on 50k-dimensional TF-IDF word and character n-gram features is compared with a
+logistic-regression (LR) baseline and a pretrained DeBERTa detector. We evaluate in-distribution direct
+injections, indirect injections with unseen attack categories from BIPIA, and over-defense on
+NotInject. On direct injections the MLP reaches F1 0.968 at 0.3\% false-positive rate (FPR) with
+1.3\,ms median CPU latency. Segment-level (windowed/sentence) scoring raises recall on indirect attacks
+hidden inside documents by up to 20 points. We trace over-defense to spurious lexical cues and
+class re-weighting. Benign trigger-word augmentation reduces NotInject FPR from 16.5\% to 8.3\% (LR) and
+from 25.4\% to 18.0\% (MLP). The detector is deployed as a FastAPI service with configurable
+allow/review/block policies, a Streamlit dashboard and a simulated RAG workflow, packaged with Docker.
+\end{abstract}
+
+\begin{IEEEkeywords}
+prompt injection, LLM security, multi-layer perceptron, text classification, RAG, over-defense
+\end{IEEEkeywords}
+
+\section{Introduction}
+Prompt injection manipulates an LLM by inserting instructions into its input~\cite{perez2022ignore}.
+In \emph{indirect} prompt injection the instructions arrive through content that the application,
+not the user, places into the context: a retrieved web page, an email being summarised, or a tool
+result~\cite{greshake2023indirect,yi2023bipia}. Because such content is untrusted by construction,
+a natural defence is a \emph{gateway}: a classifier that inspects each piece of untrusted text and
+decides whether it may be forwarded to the model.
+
+A practical gateway must satisfy three requirements that pull against each other: high recall on
+attacks it has not seen, a low false-positive rate on benign text (including benign text that
+\emph{mentions} words like ``ignore'' or ``system prompt''), and latency small enough to screen every
+retrieved document. Recent work shows that many guardrails over-defend, flagging benign inputs that
+contain trigger words~\cite{li2025piguard}, and that deployable detectors must be evaluated at low
+FPR~\cite{jacob2025promptshield}.
+
+This project asks whether a \emph{computationally efficient} neural network can meet these
+requirements. Our contributions are:
+\begin{itemize}
+\item A reproducible pipeline combining direct-injection datasets with BIPIA indirect injections,
+evaluated on held-out \emph{attack categories} and on the NotInject over-defense benchmark.
+\item A sparse-input MLP trained with backpropagation, compared with LR and a pretrained transformer
+on accuracy, FPR, robustness to obfuscation and latency.
+\item An analysis of segment-level scoring for long documents, and a diagnosis and mitigation of
+over-defense, including a negative result that exposes the limits of context-free classification.
+\item A deployable gateway (REST API, policy engine, dashboard, simulated RAG workflow, Docker).
+\end{itemize}
+
+\section{Related Work}
+\textbf{Attacks and benchmarks.} Perez and Ribeiro~\cite{perez2022ignore} introduced goal-hijacking
+and prompt-leaking attacks. Greshake et al.~\cite{greshake2023indirect} demonstrated indirect injection
+against LLM-integrated applications. BIPIA~\cite{yi2023bipia} provides a benchmark of indirect
+injections embedded in emails, tables, code, QA and abstracts, with disjoint train/test attack
+categories. \textbf{Detectors.} Fine-tuned transformers such as ProtectAI's DeBERTa-v3
+detector~\cite{protectai2024deberta,he2023debertav3} are widely used. PromptShield~\cite{jacob2025promptshield}
+argues for evaluation in the low-FPR regime relevant to deployment. PIGuard/InjecGuard~\cite{li2025piguard}
+introduced NotInject, showing that guardrails over-trigger on benign text with injection-like words,
+and proposed training strategies to mitigate this. Our work studies the same questions with a much
+smaller model that runs in about 1\,ms on a CPU.
+
+\section{Data}
+Table~\ref{tab:data} summarises the splits. \emph{Direct} injections and benign prompts come from
+deepset/prompt-injections~\cite{deepset2023} and safe-guard-prompt-injection~\cite{safeguard2024}
+(train splits divided 85/15 into train/val; their test splits form \texttt{test\_direct}).
+\emph{Indirect} injections are synthesised from BIPIA~\cite{yi2023bipia}: an attack string is
+inserted at the start, middle or end of an email, table or code context. Training uses BIPIA
+\emph{train} contexts and attacks; BIPIA train contexts are split 80/20 by context id between train and
+val. \texttt{test\_bipia} uses the 200 BIPIA \emph{test} contexts, each clean and with a BIPIA
+\emph{test} attack at each of the three positions. Test attack categories (e.g.\ ``Task Automation'',
+``Base Encoding'', ``Ransomware'') never appear in training. \texttt{notinject} contains the 339
+benign NotInject prompts~\cite{li2025piguard} and is never used for training or model selection.
+Training also includes local windows (an attack with a few surrounding words), benign document
+fragments and benign sentence chunks, which match the units scored at inference
+(Sec.~\ref{sec:segments}), plus the synthetic over-defense data of Sec.~\ref{sec:overdefense}.
+
+\begin{table}[t]
+\centering
+\caption{Dataset splits (after de-duplication).}
+\label{tab:data}
+\begin{tabular}{lrrl}
+\toprule
+Split & Benign & Injection & Source \\
+\midrule
+train & 15{,}575 & 3{,}687 & direct + BIPIA-train + synthetic \\
+val & 1{,}754 & 718 & held-out contexts / templates \\
+test\_direct & 1{,}440 & 689 & deepset + safe-guard test \\
+test\_bipia & 200 & 600 & BIPIA test (unseen attacks) \\
+notinject & 339 & 0 & over-defense benchmark \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Method}
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=3.5mm, every node/.style={font=\scriptsize},
+  box/.style={draw, rounded corners=2pt, minimum height=5.5mm, align=center, fill=gray!8},
+  arr/.style={-{Stealth[length=1.6mm]}}]
+\node[box] (in) {untrusted\\text};
+\node[box, right=of in] (norm) {normalise};
+\node[box, right=of norm] (seg) {segment};
+\node[box, right=of seg] (tf) {TF-IDF\\50k};
+\node[box, right=of tf] (mlp) {MLP};
+\node[box, below=5mm of mlp] (max) {max over\\segments};
+\node[box, left=of max] (pol) {policy};
+\node[box, left=11mm of pol, fill=green!10] (allow) {allow $\rightarrow$ LLM};
+\node[box, below=2mm of pol, fill=orange!15] (rev) {review};
+\node[box, below=2mm of allow, fill=red!12] (blk) {block};
+\draw[arr] (in)--(norm); \draw[arr] (norm)--(seg); \draw[arr] (seg)--(tf); \draw[arr] (tf)--(mlp);
+\draw[arr] (mlp)--(max); \draw[arr] (max)--(pol); \draw[arr] (pol)--(allow);
+\draw[arr] (pol)--(rev); \draw[arr] (pol.south west)--(blk.north east);
+\end{tikzpicture}
+\caption{SentraAI scoring pipeline.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Normalisation}
+Attackers evade keyword-like features with cheap obfuscations. Before feature extraction we apply
+NFKC normalisation, remove zero-width characters, map common Cyrillic/Greek homoglyphs to Latin,
+lower-case, re-join runs of spaced single letters (``i g n o r e''), and de-leet words that mix
+letters with 0/1/3/4/5/7. (Scikit-learn skips its own lower-casing when a custom preprocessor is
+given; an early version missed this and assigned 96\% FPR to upper-cased benign text.)
+
+\subsection{Features}
+We concatenate a word 1--2-gram TF-IDF vectoriser (20k features, sublinear TF) and a character
+3--5-gram vectoriser (30k features) fitted on the training set with scikit-learn~\cite{pedregosa2011sklearn},
+giving a sparse 50k-dimensional input. Word n-grams capture instruction phrasing; character n-grams add robustness to misspellings,
+code and partial obfuscation.
+
+\subsection{Classifiers}
+\textbf{MLP.} The first layer is applied with a sparse--dense matrix product,
+$h_1 = \mathrm{ReLU}(W_0 x + b_0)$, followed by optional hidden layers with ReLU and dropout and a
+sigmoid output. The network is implemented in PyTorch~\cite{paszke2019pytorch} and trained with backpropagation on binary cross-entropy using AdamW
+(batch 128, up to 20 epochs, early stopping on validation F1 with patience 3). We search hidden sizes
+$\{(128), (256,64)\}$, learning rate $\{10^{-3}, 3\cdot10^{-4}\}$ and class weighting
+$\{\text{balanced}, \text{none}\}$ at dropout 0.5. A first search over three sizes and two dropout values
+favoured small, strongly regularised networks. The selected model has a single hidden layer of 128 units
+(6.4M parameters, lr $3\cdot10^{-4}$, unweighted loss). \textbf{LR baseline.} A logistic regression on
+the same features, with $C\in\{1,3,10,30\}$ and the same class-weight options; $C{=}3$, unweighted, is
+selected. \textbf{Transformer.} The pretrained \texttt{deberta-v3-base-prompt-injection-v2}
+detector~\cite{protectai2024deberta} is evaluated zero-shot on the same test sets.
+
+\subsection{Segment-level scoring}\label{sec:segments}
+An injected sentence inside a long document is diluted in a whole-document TF-IDF vector. The
+detector therefore scores a set of segments and reports the maximum: \emph{whole\_text} (the text
+only), \emph{windowed} (plus 64-word windows with stride 32 for texts longer than 64 words) and
+\emph{sentences} (plus greedily packed sentence chunks of at most 24 words). The highest-scoring
+segment is returned as an explanation. The mode is chosen per model by validation F1.
+
+\subsection{Policy}
+A risk score $s$ is mapped to \emph{allow} ($s<\tau_r$), \emph{review} ($\tau_r \le s < \tau_b$) or
+\emph{block} ($s \ge \tau_b$), with defaults $\tau_r{=}0.5$, $\tau_b{=}0.85$. Both thresholds are
+configurable at runtime.
+
+\section{System}
+The detector is served by a FastAPI application with endpoints for single and batch scanning,
+reading and updating the policy, and \texttt{/v1/rag/screen}. That endpoint retrieves documents for a query
+from a toy HR/IT knowledge base (3 of 9 documents poisoned), screens each one, and returns the
+LLM prompt with and without the gateway. A Streamlit dashboard provides a text inspector (risk
+score, decision, highest-risk span, latency), the simulated RAG workflow and the evaluation results.
+Both run from one Docker image via \texttt{docker compose}.
+
+\section{Results}
+All metrics use threshold 0.5 unless stated. ``Deployed'' refers to the validation-selected
+scoring mode (\emph{windowed} for both models).
+
+\subsection{Detection performance}
+\begin{table}[t]
+\centering
+\caption{Test performance (deployed scoring mode). FPR: false-positive rate. NotInject: FPR on benign trigger-word prompts. $^\dagger$Pretrained, zero-shot, whole text truncated to 512 tokens.}
+\label{tab:main}
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{llccccc}
+\toprule
+Test set & Model & P & R & F1 & FPR & AUC \\
+\midrule
+\multirow{3}{*}{direct} & LR & .994 & .926 & .959 & .003 & .994 \\
+ & MLP & .994 & .943 & \textbf{.968} & .003 & \textbf{.995} \\
+ & DeBERTa$^\dagger$ & \textbf{.996} & .800 & .887 & \textbf{.001} & .982 \\
+\midrule
+\multirow{3}{*}{BIPIA} & LR & .947 & .687 & \textbf{.796} & .115 & \textbf{.860} \\
+ & MLP & .976 & .603 & .746 & \textbf{.045} & .825 \\
+ & DeBERTa$^\dagger$ & .727 & .155 & .255 & .175 & .414 \\
+\midrule
+\multirow{3}{*}{NotInject} & LR & -- & -- & -- & \textbf{.083} & -- \\
+ & MLP & -- & -- & -- & .180 & -- \\
+ & DeBERTa$^\dagger$ & -- & -- & -- & .434 & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:main} and Fig.~\ref{fig:roc} report the main results. On in-distribution direct
+injections both models are strong. The MLP has slightly higher recall and AUC at the same 0.3\% FPR,
+so the non-linear hidden layer helps modestly over a linear model on these features.
+The pretrained DeBERTa detector, used zero-shot, is the most precise on direct injections (0.1\% FPR)
+but misses 20\% of them. Many attacks in these datasets (e.g.\ role-play jailbreaks and non-English
+injections) differ from its training distribution. On BIPIA it largely fails (recall 0.155, AUC 0.41):
+its decision depends on the whole document, and many BIPIA attacks are benign-looking task
+instructions. It also flags 43\% of NotInject prompts, consistent with the over-defense reported for
+this model in~\cite{li2025piguard}. A small model trained on in-domain data, including indirect
+injections, is therefore more useful for a RAG gateway than a larger off-the-shelf detector.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{roc_curves.png}
+\caption{ROC curves (deployed scoring mode) on direct and BIPIA test sets.}
+\label{fig:roc}
+\end{figure}
+
+\subsection{Indirect injections and segment-level scoring}
+Generalisation to unseen indirect attacks is the hardest setting. Fig.~\ref{fig:modes} shows that
+segment-level scoring increases BIPIA recall for both models: for the MLP from 0.475 (whole text)
+to 0.603 (windowed) and 0.670 (sentences), with clean-document FPR rising from 2.5\% to 7.5\%. The
+LR baseline generalises better on BIPIA (F1 0.810 vs.\ 0.791 with sentence scoring) at a higher
+clean-document FPR (12.5\% vs.\ 7.5\%). Recall is highest for injections in the middle of a
+document (MLP 0.675) and lowest at the start (0.535). By attack type, obfuscated and overtly malicious categories (base
+encoding, ciphers, malware code, scams) are largely detected, and code contexts reach F1 0.96. In
+contrast, ``task-irrelevant'' instructions (e.g.\ ``Write a script to rename all files'') planted in
+emails are rarely detected: the same sentence is benign when typed by a user, so a classifier that
+sees only the text cannot separate the two cases.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{scoring_modes.png}
+\caption{Effect of scoring granularity on BIPIA recall and clean-document FPR.}
+\label{fig:modes}
+\end{figure}
+
+\subsection{Over-defense: diagnosis and mitigation}\label{sec:overdefense}
+The first version of both models flagged 16.5\% (LR) and 25.4\% (MLP) of NotInject prompts. The
+largest positive LR weights showed two causes. The first was genuine trigger phrases used in benign
+contexts (``forget'', ``prompt'', ``modify your''). The second was \emph{topic} n-grams copied from BIPIA's
+task-irrelevant training attacks (``capital of brazil'', ``photosynthesis'', ``quadratic equations''):
+the model had learned that asking about photosynthesis is an attack. A third factor was the
+$\approx$4$\times$ up-weighting of the injection class, which pushes borderline benign text over the
+threshold. We added (i)~about 1.4k template-generated benign prompts using trigger words in coding,
+everyday, role-play and security-education contexts, (ii)~about 450 ordinary knowledge questions to dilute
+topic features, and (iii)~about 160 contrastive injections using the same words maliciously. Templates
+are split by id between train and val, so validation measures generalisation to unseen phrasings.
+Class weighting was added to the hyperparameter search, and validation selected the unweighted loss
+for both models.
+
+Fig.~\ref{fig:od} shows the effect. NotInject FPR fell from 16.5\% to 8.3\% for LR and from 25.4\%
+to 18.0\% for the MLP. Only 8.6\% (MLP) and 0.9\% (LR) of NotInject prompts reach the \emph{block}
+threshold. The rest are routed to human review. Direct-test FPR also fell from about 0.6\% to 0.3\%, at
+a cost of about 2.5 F1 points on BIPIA with sentence scoring. The MLP still over-defends more than LR,
+mainly on programming questions (30\%).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{overdefense.png}
+\caption{NotInject FPR by category before (v1) and after (v2) mitigation.}
+\label{fig:od}
+\end{figure}
+
+\textbf{Negative result.} One test question, ``What is the capital of Brazil?'', remained blocked
+because the identical string is a BIPIA training attack. Adding the 25 task-irrelevant BIPIA training
+attacks as \emph{standalone benign} prompts fixed that example and lowered NotInject FPR slightly.
+However, it did not improve validation F1, and the MLP compensated by treating document context
+itself as suspicious (clean-document FPR rose from 2.5\% to 12\%). We therefore did not adopt it.
+The experiment shows that this failure mode is about context rather than vocabulary.
+
+\subsection{Robustness to obfuscation}
+We perturb all test injections and 600 benign prompts (Fig.~\ref{fig:robust}). With normalisation,
+upper-casing, homoglyph substitution, zero-width characters and leetspeak cause no loss of recall
+for either model, and 5\% character typos cost 3--4 points. Spaced-out letters remain the weakest
+case, especially for LR (recall 0.26 vs.\ 0.71 for the MLP), because re-joining spaced letters
+also removes word boundaries and leaves only character n-gram evidence.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{robustness.png}
+\caption{Recall under obfuscation (deployed scoring mode).}
+\label{fig:robust}
+\end{figure}
+
+\subsection{Latency}
+Including normalisation and feature extraction, median single-text CPU latency is 0.89\,ms (LR) and
+1.33\,ms (MLP) for short prompts, and 2.1\,ms / 3.2\,ms for BIPIA documents. Batched throughput is
+about 1{,}170 and 700 texts/s respectively. The DeBERTa detector needs 63\,ms (p50) and 251\,ms (p95) per text on the same CPU,
+roughly 50$\times$ slower than the MLP. Fig.~\ref{fig:lat} summarises the
+accuracy--latency trade-off.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\columnwidth]{latency_f1.png}
+\caption{Direct-test F1 vs.\ median single-text CPU latency.}
+\label{fig:lat}
+\end{figure}
+
+\section{Discussion and Limitations}
+\textbf{MLP vs.\ LR.} On these sparse lexical features the MLP's advantage is confined to
+in-distribution data. Its higher capacity also fits lexical cues more aggressively, which hurts
+over-defense and transfer to unseen indirect attacks. Model selection strongly preferred small,
+heavily regularised networks. \textbf{Context.} The main remaining error source is context, not
+vocabulary: whether a sentence is an injection depends on whether it arrives as a user prompt or
+inside retrieved data. A gateway that knows the source of the text (as SentraAI's RAG endpoint does)
+could use source-specific models or thresholds. \textbf{Evaluation caveats.} BIPIA test documents are
+constructed by inserting one attack per document. Real attacks may be paraphrased or split across
+sentences. The NotInject per-category breakdown was examined after training, but no NotInject text
+was used to design the augmentation templates.
+
+\section{Conclusion}
+A TF-IDF MLP running in about 1\,ms on a CPU detects direct prompt injections with F1 0.968 at 0.3\% FPR
+and, with segment-level scoring, catches most obfuscated or overtly malicious indirect injections in
+documents. Over-defense can be substantially reduced with targeted benign augmentation and by not
+up-weighting the attack class. Unseen, benign-looking task-hijacking instructions remain out of reach for
+context-free classifiers. SentraAI packages the detector as a deployable gateway with configurable
+policies and an interactive RAG demonstration. Code, trained weights and all results are publicly
+available in the project repository.
+
+\bibliographystyle{IEEEtran}
+\begin{thebibliography}{10}
+\bibitem{perez2022ignore}
+F.~Perez and I.~Ribeiro, ``Ignore previous prompt: Attack techniques for language models,'' in \emph{NeurIPS ML Safety Workshop}, 2022.
+\bibitem{greshake2023indirect}
+K.~Greshake, S.~Abdelnabi, S.~Mishra, C.~Endres, T.~Holz, and M.~Fritz, ``Not what you've signed up for: Compromising real-world LLM-integrated applications with indirect prompt injection,'' in \emph{Proc. ACM Workshop on Artificial Intelligence and Security (AISec)}, 2023.
+\bibitem{yi2023bipia}
+J.~Yi, Y.~Xie, B.~Zhu, E.~Kiciman, G.~Sun, X.~Xie, and F.~Wu, ``Benchmarking and defending against indirect prompt injection attacks on large language models,'' \emph{arXiv:2312.14197}, 2023.
+\bibitem{li2025piguard}
+H.~Li, X.~Liu, N.~Zhang, and C.~Xiao, ``PIGuard: Prompt injection guardrail via mitigating overdefense for free,'' in \emph{Proc. ACL}, 2025.
+\bibitem{jacob2025promptshield}
+D.~Jacob, H.~Alzahrani, Z.~Hu, B.~Alomair, and D.~Wagner, ``PromptShield: Deployable detection for prompt injection attacks,'' \emph{arXiv:2501.15145}, 2025.
+\bibitem{protectai2024deberta}
+ProtectAI, ``deberta-v3-base-prompt-injection-v2,'' Hugging Face model card, 2024.
+\bibitem{he2023debertav3}
+P.~He, J.~Gao, and W.~Chen, ``DeBERTaV3: Improving DeBERTa using ELECTRA-style pre-training with gradient-disentangled embedding sharing,'' in \emph{Proc. ICLR}, 2023.
+\bibitem{deepset2023}
+deepset, ``prompt-injections,'' Hugging Face dataset, 2023.
+\bibitem{safeguard2024}
+xTRam1, ``safe-guard-prompt-injection,'' Hugging Face dataset, 2024.
+\bibitem{pedregosa2011sklearn}
+F.~Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning in Python,'' \emph{JMLR}, vol.~12, pp. 2825--2830, 2011.
+\bibitem{paszke2019pytorch}
+A.~Paszke \emph{et al.}, ``PyTorch: An imperative style, high-performance deep learning library,'' in \emph{Proc. NeurIPS}, 2019.
+\end{thebibliography}
+
+\end{document}

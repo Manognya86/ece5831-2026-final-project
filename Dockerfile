@@ -3,7 +3,7 @@ FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
 WORKDIR /app
 
-# CPU-only torch keeps the image small (~1 GB instead of ~5 GB)
+# CPU-only torch keeps the image smaller (~2.5 GB instead of ~7 GB with CUDA)
 RUN pip install --index-url https://download.pytorch.org/whl/cpu torch
 COPY requirements.txt .
 RUN pip install -r requirements.txt
