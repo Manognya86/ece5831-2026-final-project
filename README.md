@@ -53,6 +53,10 @@ through a **FastAPI** gateway with a **Streamlit** dashboard, packaged with **Do
 
 ## Quick start
 
+Trained v2 weights are included in `models/` (`mlp.pt`, `logreg.joblib`, `features.joblib`), so
+you can run the gateway, dashboard and tests right after installing the dependencies. To
+reproduce the training from scratch:
+
 ```bash
 pip install -r requirements.txt
 python -m sentra.download      # raw data -> data/raw
@@ -69,7 +73,7 @@ uvicorn api.main:app --port 8000          # API docs at http://localhost:8000/do
 streamlit run app/dashboard.py            # http://localhost:8501
 ```
 
-Or with Docker (after training, so `models/` exists):
+Or with Docker (uses the weights in `models/`):
 
 ```bash
 docker compose up --build                 # API :8000, dashboard :8501
