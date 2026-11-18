@@ -15,4 +15,4 @@ data/processed/
 *.synctex.gz
 node_modules/
 package-lock.json
-models/distilbert/
+!Final Project Proposal.pdf
