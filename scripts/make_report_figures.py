@@ -23,8 +23,8 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 plt.rcParams.update({"font.size": 9, "axes.spines.top": False, "axes.spines.right": False,
                      "savefig.bbox": "tight", "savefig.dpi": 200})
-C = {"logreg": "#4C72B0", "mlp": "#DD8452", "transformer": "#55A868"}
-NAMES = {"logreg": "LR baseline", "mlp": "MLP", "transformer": "DeBERTa (pretrained)"}
+C = {"logreg": "#4C72B0", "mlp": "#DD8452", "transformer": "#55A868", "finetuned": "#8172B3"}
+NAMES = {"logreg": "LR baseline", "mlp": "MLP", "transformer": "DeBERTa (zero-shot)", "finetuned": "DistilBERT (fine-tuned)"}
 
 v2 = json.loads((RES / "metrics.json").read_text())
 v1 = json.loads((RES / "v1_before_overdefense" / "metrics.json").read_text())
@@ -87,6 +87,10 @@ def latency_vs_f1():
     pts = [(m, v2[m]["latency"]["single_p50_ms"], v2[m][v2[m]["deploy_mode"]]["test_direct"]["f1"]) for m in ("logreg", "mlp")]
     if tf:
         pts.append(("transformer", tf["latency"]["single_p50_ms"], tf["test_direct"]["f1"]))
+    ft_path = RES / "finetuned_transformer_metrics.json"
+    if ft_path.exists():
+        ft = json.loads(ft_path.read_text())
+        pts.append(("finetuned", ft["latency"]["single_p50_ms"], ft["windowed"]["test_direct"]["f1"]))
     for m, lat, f1 in pts:
         ax.scatter(lat, f1, s=40, color=C[m], label=NAMES[m])
     ax.set_xscale("log")

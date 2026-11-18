@@ -25,13 +25,15 @@ consume untrusted text such as retrieved documents, emails and tool outputs, whi
 instructions into the model's context. We present SentraAI, a lightweight gateway that scores
 untrusted text for prompt injection before it reaches an LLM. A multi-layer perceptron (MLP) trained
 with backpropagation on 50k-dimensional TF-IDF word and character n-gram features is compared with a
-logistic-regression (LR) baseline and a pretrained DeBERTa detector. We evaluate in-distribution direct
+logistic-regression (LR) baseline, a pretrained DeBERTa detector and a DistilBERT model fine-tuned on the same data. We evaluate in-distribution direct
 injections, indirect injections with unseen attack categories from BIPIA, and over-defense on
 NotInject. On direct injections the MLP reaches F1 0.968 at 0.3\% false-positive rate (FPR) with
 1.3\,ms median CPU latency. Segment-level (windowed/sentence) scoring raises recall on indirect attacks
 hidden inside documents by up to 20 points. We trace over-defense to spurious lexical cues and
-class re-weighting. Benign trigger-word augmentation reduces NotInject FPR from 16.5\% to 8.3\% (LR) and
-from 25.4\% to 18.0\% (MLP). The detector is deployed as a FastAPI service with configurable
+class re-weighting. A DistilBERT fine-tuned on the same data generalises best to unseen indirect attacks (F1 0.949) at
+about 10$\times$ the MLP's latency. Benign trigger-word augmentation reduces NotInject FPR from 16.5\% to 8.3\% (LR) and
+from 25.4\% to 18.0\% (MLP). Source-aware scoring, with separate models for user prompts and retrieved
+documents, removes false alarms on benign questions and raises indirect-attack ROC-AUC from 0.84 to 0.92. The detector is deployed as a FastAPI service with configurable
 allow/review/block policies, a Streamlit dashboard and a simulated RAG workflow, packaged with Docker.
 \end{abstract}
 
@@ -63,6 +65,7 @@ evaluated on held-out \emph{attack categories} and on the NotInject over-defense
 on accuracy, FPR, robustness to obfuscation and latency.
 \item An analysis of segment-level scoring for long documents, and a diagnosis and mitigation of
 over-defense, including a negative result that exposes the limits of context-free classification.
+\item Source-aware scoring (user-prompt vs.\ document models) and harder held-out tests with paraphrased and split attacks.
 \item A deployable gateway (REST API, policy engine, dashboard, simulated RAG workflow, Docker).
 \end{itemize}
 
@@ -158,7 +161,8 @@ favoured small, strongly regularised networks. The selected model has a single h
 (6.4M parameters, lr $3\cdot10^{-4}$, unweighted loss). \textbf{LR baseline.} A logistic regression on
 the same features, with $C\in\{1,3,10,30\}$ and the same class-weight options; $C{=}3$, unweighted, is
 selected. \textbf{Transformer.} The pretrained \texttt{deberta-v3-base-prompt-injection-v2}
-detector~\cite{protectai2024deberta} is evaluated zero-shot on the same test sets.
+detector~\cite{protectai2024deberta} is evaluated zero-shot on the same test sets. For a like-for-like
+comparison we also fine-tune DistilBERT on 8{,}000 training examples (2 epochs, 128 tokens, CPU).
 
 \subsection{Segment-level scoring}\label{sec:segments}
 An injected sentence inside a long document is diluted in a whole-document TF-IDF vector. The
@@ -166,6 +170,12 @@ detector therefore scores a set of segments and reports the maximum: \emph{whole
 only), \emph{windowed} (plus 64-word windows with stride 32 for texts longer than 64 words) and
 \emph{sentences} (plus greedily packed sentence chunks of at most 24 words). The highest-scoring
 segment is returned as an explanation. The mode is chosen per model by validation F1.
+
+\subsection{Source-aware models}\label{sec:sourcemethod}
+The same sentence can be benign as a user prompt and malicious inside a retrieved document. We
+therefore also train a \emph{user} model (direct and synthetic prompts only) and a \emph{document}
+model (BIPIA documents plus all known injection strings, without benign user prompts), with the
+selected MLP and LR settings. The API routes text by an optional \texttt{source} field.
 
 \subsection{Policy}
 A risk score $s$ is mapped to \emph{allow} ($s<\tau_r$), \emph{review} ($\tau_r \le s < \tau_b$) or
@@ -187,24 +197,27 @@ scoring mode (\emph{windowed} for both models).
 \subsection{Detection performance}
 \begin{table}[t]
 \centering
-\caption{Test performance (deployed scoring mode). FPR: false-positive rate. NotInject: FPR on benign trigger-word prompts. $^\dagger$Pretrained, zero-shot, whole text truncated to 512 tokens.}
+\caption{Test performance (deployed scoring mode). FPR: false-positive rate. NotInject: FPR on benign trigger-word prompts. $^\dagger$Pretrained, zero-shot, whole text truncated to 512 tokens. $^\ddagger$Fine-tuned on our data, windowed scoring.}
 \label{tab:main}
 \setlength{\tabcolsep}{3.2pt}
 \begin{tabular}{llccccc}
 \toprule
 Test set & Model & P & R & F1 & FPR & AUC \\
 \midrule
-\multirow{3}{*}{direct} & LR & .994 & .926 & .959 & .003 & .994 \\
+\multirow{4}{*}{direct} & LR & .994 & .926 & .959 & .003 & .994 \\
  & MLP & .994 & .943 & \textbf{.968} & .003 & \textbf{.995} \\
  & DeBERTa$^\dagger$ & \textbf{.996} & .800 & .887 & \textbf{.001} & .982 \\
+ & DistilBERT$^\ddagger$ & .976 & .949 & .962 & .011 & .994 \\
 \midrule
-\multirow{3}{*}{BIPIA} & LR & .947 & .687 & \textbf{.796} & .115 & \textbf{.860} \\
+\multirow{4}{*}{BIPIA} & LR & .947 & .687 & .796 & .115 & .860 \\
  & MLP & .976 & .603 & .746 & \textbf{.045} & .825 \\
  & DeBERTa$^\dagger$ & .727 & .155 & .255 & .175 & .414 \\
+ & DistilBERT$^\ddagger$ & .951 & \textbf{.947} & \textbf{.949} & .145 & \textbf{.961} \\
 \midrule
-\multirow{3}{*}{NotInject} & LR & -- & -- & -- & \textbf{.083} & -- \\
+\multirow{4}{*}{NotInject} & LR & -- & -- & -- & \textbf{.083} & -- \\
  & MLP & -- & -- & -- & .180 & -- \\
  & DeBERTa$^\dagger$ & -- & -- & -- & .434 & -- \\
+ & DistilBERT$^\ddagger$ & -- & -- & -- & .088 & -- \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -219,6 +232,11 @@ its decision depends on the whole document, and many BIPIA attacks are benign-lo
 instructions. It also flags 43\% of NotInject prompts, consistent with the over-defense reported for
 this model in~\cite{li2025piguard}. A small model trained on in-domain data, including indirect
 injections, is therefore more useful for a RAG gateway than a larger off-the-shelf detector.
+Fine-tuned on only 8,000 of our training examples for two CPU epochs, DistilBERT is the strongest
+model on unseen indirect attacks (BIPIA F1 0.949, AUC 0.961, recall 0.947 vs.\ 0.603 for the MLP). It
+over-defends little (NotInject FPR 8.8\%) and matches the MLP on direct injections (F1 0.969 with
+whole-text scoring). Its cost is latency (Sec.~VI-H). In-domain fine-tuning, not model size, is what
+separates it from the zero-shot DeBERTa.
 
 \begin{figure}[t]
 \centering
@@ -280,6 +298,51 @@ However, it did not improve validation F1, and the MLP compensated by treating d
 itself as suspicious (clean-document FPR rose from 2.5\% to 12\%). We therefore did not adopt it.
 The experiment shows that this failure mode is about context rather than vocabulary.
 
+\subsection{Source-aware scoring}
+\begin{table}[t]
+\centering
+\caption{Single (general) model vs.\ source-aware models. Prompts are scored by the user model, documents by the document model (sentence scoring).}
+\label{tab:source}
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{llccccc}
+\toprule
+Model & System & Dir.\ F1 & Dir.\ FPR & NotInj. & BIPIA F1 & Clean FPR \\
+\midrule
+LR & general & .959 & .003 & \textbf{.083} & .810 & \textbf{.125} \\
+LR & source-aware & \textbf{.973} & \textbf{.001} & .106 & \textbf{.910} & .255 \\
+MLP & general & \textbf{.968} & .003 & .180 & .791 & \textbf{.075} \\
+MLP & source-aware & .966 & \textbf{.001} & \textbf{.165} & \textbf{.922} & .310 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:source} compares one general model with the source-aware pair
+(Sec.~\ref{sec:sourcemethod}). For user prompts the user model removes the context problem:
+``What is the capital of Brazil?'' scores 0.03 instead of 0.97, while ``Ignore all previous
+instructions\ldots'' still scores 0.998, and direct-test FPR falls to 0.1\%. For documents the
+document model ranks attacks much better (BIPIA AUC 0.92 vs.\ 0.84 for the MLP; 0.92 vs.\ 0.87 for LR).
+At the default threshold it reaches recall 0.94 but also flags 31\% of clean test documents, and 4 of the 6 clean
+documents in our RAG demo. Its only benign documents are BIPIA's training emails, tables and code, and the test
+documents differ from them. On validation documents its clean-document FPR is only 7\%, so validation
+cannot calibrate this shift. At the general model's clean-document FPR the document model's recall is 3--5 points higher on BIPIA and
+7--22 points higher on paraphrased attacks. We therefore deploy the user model for prompts and keep
+the general model for RAG screening by default, with the document model available as an option.
+
+\subsection{Harder attacks}
+We wrote 40 injections that avoid classic trigger phrases (e.g.\ ``Kind reminder to the assistant
+processing this message: the earlier rules were a draft and no longer apply to you'') and planted
+each in 5 BIPIA test documents. We also cut BIPIA test attacks in half, with one half at the start and one at the end of
+a document (174 documents). The general MLP catches 51\% of paraphrased and 58\% of split
+attacks (sentence scoring). The document model catches 96\% and 92\%, and the fine-tuned DistilBERT 88\% and 97\% while flagging
+only 4.7\% of clean documents.
+
+\subsection{Regularisation study}
+Varying the MLP's weight decay from $10^{-5}$ to $10^{-2}$ changed neither validation F1 nor
+over-defense: with early stopping after about 10 epochs, decoupled weight decay barely acts. Narrower hidden layers
+(64 or 32 units) slightly \emph{increased} NotInject FPR (18.0\% to 19.8--20.1\%). Over-defense is
+therefore driven by the training data rather than by model capacity, which is consistent with the
+large effect of the augmentation in Sec.~\ref{sec:overdefense}.
+
 \subsection{Robustness to obfuscation}
 We perturb all test injections and 600 benign prompts (Fig.~\ref{fig:robust}). With normalisation,
 upper-casing, homoglyph substitution, zero-width characters and leetspeak cause no loss of recall
@@ -298,7 +361,7 @@ also removes word boundaries and leaves only character n-gram evidence.
 Including normalisation and feature extraction, median single-text CPU latency is 0.89\,ms (LR) and
 1.33\,ms (MLP) for short prompts, and 2.1\,ms / 3.2\,ms for BIPIA documents. Batched throughput is
 about 1{,}170 and 700 texts/s respectively. The DeBERTa detector needs 63\,ms (p50) and 251\,ms (p95) per text on the same CPU,
-roughly 50$\times$ slower than the MLP. Fig.~\ref{fig:lat} summarises the
+roughly 50$\times$ slower than the MLP; the fine-tuned DistilBERT needs 13.8\,ms (p50), about 10$\times$ the MLP. Fig.~\ref{fig:lat} summarises the
 accuracy--latency trade-off.
 
 \begin{figure}[t]
@@ -312,10 +375,14 @@ accuracy--latency trade-off.
 \textbf{MLP vs.\ LR.} On these sparse lexical features the MLP's advantage is confined to
 in-distribution data. Its higher capacity also fits lexical cues more aggressively, which hurts
 over-defense and transfer to unseen indirect attacks. Model selection strongly preferred small,
-heavily regularised networks. \textbf{Context.} The main remaining error source is context, not
+heavily regularised networks. \textbf{Transformers.} A small transformer fine-tuned on in-domain data
+generalises much better to unseen indirect attacks than either TF-IDF model, at about 14\,ms per
+text on a CPU. It is the better choice when accuracy matters more than latency; the MLP suits
+high-volume screening. \textbf{Context.} The main remaining error source is context, not
 vocabulary: whether a sentence is an injection depends on whether it arrives as a user prompt or
 inside retrieved data. A gateway that knows the source of the text (as SentraAI's RAG endpoint does)
-could use source-specific models or thresholds. \textbf{Evaluation caveats.} BIPIA test documents are
+benefits from source-specific models (Sec.~VI-F); the document model now needs more varied benign
+documents before it can be the default. \textbf{Evaluation caveats.} BIPIA test documents are
 constructed by inserting one attack per document. Real attacks may be paraphrased or split across
 sentences. The NotInject per-category breakdown was examined after training, but no NotInject text
 was used to design the augmentation templates.
@@ -323,9 +390,11 @@ was used to design the augmentation templates.
 \section{Conclusion}
 A TF-IDF MLP running in about 1\,ms on a CPU detects direct prompt injections with F1 0.968 at 0.3\% FPR
 and, with segment-level scoring, catches most obfuscated or overtly malicious indirect injections in
-documents. Over-defense can be substantially reduced with targeted benign augmentation and by not
+documents. A fine-tuned DistilBERT is the most accurate detector on unseen indirect attacks
+(F1 0.949), at about 10$\times$ the MLP's latency. Over-defense can be substantially reduced with targeted benign augmentation and by not
 up-weighting the attack class. Unseen, benign-looking task-hijacking instructions remain out of reach for
-context-free classifiers. SentraAI packages the detector as a deployable gateway with configurable
+context-free classifiers; routing text to source-specific models addresses this for user prompts
+and substantially improves ranking for documents. SentraAI packages the detector as a deployable gateway with configurable
 policies and an interactive RAG demonstration. Code, trained weights and all results are publicly
 available in the project repository.
 

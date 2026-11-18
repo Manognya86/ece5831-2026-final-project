@@ -1,0 +1,6 @@
+{
+  "scoring_mode": {
+    "logreg": "whole_text",
+    "mlp": "windowed"
+  }
+}

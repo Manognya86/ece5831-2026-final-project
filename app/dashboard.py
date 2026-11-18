@@ -70,10 +70,16 @@ tab_scan, tab_rag, tab_metrics = st.tabs(["🔍 Inspect text", "📚 Simulated R
 # ------------------------------------------------------------------ inspect
 with tab_scan:
     ex = st.selectbox("Load an example", ["(custom)"] + list(EXAMPLES))
+    src = st.radio("Where does this text come from?", ["general", "user", "document"], horizontal=True,
+                   format_func=lambda x: {"general": "Unknown (general model)", "user": "User prompt",
+                                          "document": "Retrieved document"}[x],
+                   help="Source-aware scoring: the same sentence can be harmless from a user but an attack inside a "
+                        "retrieved document. 'User prompt' and 'Retrieved document' use models trained on that kind of text.")
     text = st.text_area("Untrusted text (retrieved document, tool output, email, user prompt…)",
                         EXAMPLES.get(ex, ""), height=180)
     if st.button("Scan", type="primary", disabled=not text.strip()):
-        r = api("POST", "/v1/scan", json={"text": text, "model": model, "mode": scoring})
+        r = api("POST", "/v1/scan", json={"text": text, "model": model, "mode": scoring,
+                                          "source": None if src == "general" else src})
         c1, c2, c3 = st.columns(3)
         c1.markdown(badge(r["decision"], r["risk_score"]))
         c2.metric("Latency", f"{r['latency_ms']:.1f} ms")
