@@ -78,11 +78,22 @@ python run.py
 Then open the dashboard at http://localhost:8501 and the API docs at http://localhost:8000/docs.
 Press Ctrl+C to stop both.
 
-**Or run with Docker** (no Python setup needed):
+**Or run with Docker** (no Python setup needed). Pull the published image from GitHub Container Registry and start both services:
 
 ```bash
-docker compose up --build
+docker compose pull
+docker compose up -d
 ```
+
+Or build the image locally from this repository instead:
+
+```bash
+docker compose up -d --build
+```
+
+The image is `ghcr.io/manognya86/sentra-ai` (tags `latest`, `v1.0`; about 2.6 GB, CPU-only PyTorch). Set
+`SENTRA_IMAGE` to use a different image name. The fine-tuned DistilBERT weights in `models/distilbert/` are
+stored with Git LFS (`git lfs install` before cloning) and are not included in the image.
 
 **Or start the two services separately** (two terminals):
 
