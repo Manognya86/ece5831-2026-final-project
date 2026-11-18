@@ -40,7 +40,7 @@ through a **FastAPI** gateway with a **Streamlit** dashboard, packaged with **Do
 | `app/dashboard.py` | Streamlit dashboard |
 | `scripts/transformer_baseline.py` | Pretrained-transformer (DeBERTa) comparison |
 | `scripts/make_report_figures.py` | Builds the report figures from saved metrics |
-| `report/` | IEEE-format final report (`sentra_report.tex` / `sentra_report.pdf`) |
+| `report/` | Final report (Word `.docx` + LaTeX/PDF), progress report (`.docx`), figures, `build_docx.js` |
 | `run.py` | Starts the API and the dashboard together |
 | `models/` | Trained weights (MLP, LR, TF-IDF) + training summary |
 | `config/policy.json` | Default policy thresholds |
@@ -107,6 +107,16 @@ python scripts/make_report_figures.py      # figures  -> report/figures/
 The transformer baseline also needs `pip install transformers sentencepiece`.
 
 ### Build the report
+
+Word versions are in `report/`: `SentraAI_Final_Report.docx` (IEEE-style final report) and
+`SentraAI_Progress_Report.docx` (progress report). To rebuild them (needs Node.js):
+
+```bash
+npm install docx@9.5.1
+node report/build_docx.js
+```
+
+The LaTeX version of the final report (`report/sentra_report.tex` / `.pdf`) builds with:
 
 ```bash
 cd report

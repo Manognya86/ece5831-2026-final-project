@@ -97,7 +97,41 @@ def latency_vs_f1():
     plt.close(fig)
 
 
+def pipeline():
+    """Block diagram of the scoring pipeline (used by the Word version of the report)."""
+    from matplotlib.patches import FancyBboxPatch
+
+    fig, ax = plt.subplots(figsize=(3.5, 1.7))
+    ax.set_xlim(0, 10)
+    ax.set_ylim(-0.35, 4.1)
+    ax.axis("off")
+    top = [("Untrusted\ntext", 0.85), ("Normalise", 2.85), ("Segment", 4.85), ("TF-IDF\n50k", 6.85), ("MLP", 8.85)]
+    bottom = [("Allow (< 0.50)", 1.95, "#e5f4e4"), ("Review (0.50-0.85)", 1.0, "#f9eeda"), ("Block (>= 0.85)", 0.05, "#fbebeb")]
+
+    def box(x, y, label, color="#f2f2f2", w=1.6, h=1.15):
+        ax.add_patch(FancyBboxPatch((x - w / 2, y - h / 2), w, h, boxstyle="round,pad=0.05,rounding_size=0.15",
+                                    fc=color, ec="#555555", lw=0.8))
+        ax.text(x, y, label, ha="center", va="center", fontsize=6)
+
+    for label, x in top:
+        box(x, 3.4, label, "#dbe7f5" if label == "MLP" else "#f2f2f2")
+    for (_, x1), (_, x2) in zip(top[:-1], top[1:]):
+        ax.annotate("", xy=(x2 - 0.85, 3.4), xytext=(x1 + 0.85, 3.4),
+                    arrowprops=dict(arrowstyle="-|>", lw=0.7, color="#555555", mutation_scale=6))
+    box(8.85, 1.0, "Max over\nsegments\n+ policy", w=1.7, h=1.45)
+    ax.annotate("", xy=(8.85, 1.75), xytext=(8.85, 2.82),
+                arrowprops=dict(arrowstyle="-|>", lw=0.7, color="#555555", mutation_scale=6))
+    for label, y, c in bottom:
+        box(5.25, y, label, c, w=3.2, h=0.72)
+        ax.annotate("", xy=(6.92, y), xytext=(7.98, 1.0),
+                    arrowprops=dict(arrowstyle="-|>", lw=0.7, color="#555555", mutation_scale=6))
+    ax.text(0.2, 1.0, "Decision sent to\nthe application", ha="left", va="center", fontsize=6, color="#555555")
+    fig.savefig(OUT / "pipeline.png")
+    plt.close(fig)
+
+
 if __name__ == "__main__":
+    pipeline()
     robustness()
     overdefense()
     scoring_modes()

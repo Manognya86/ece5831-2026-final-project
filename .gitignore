@@ -13,3 +13,5 @@ data/processed/
 *.log
 *.out
 *.synctex.gz
+node_modules/
+package-lock.json
