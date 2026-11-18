@@ -91,7 +91,9 @@ Or build the image locally from this repository instead:
 docker compose up -d --build
 ```
 
-The image is `ghcr.io/manognya86/sentra-ai` (tags `latest`, `v1.0`; about 2.6 GB, CPU-only PyTorch). Set
+The image is `ghcr.io/manognya86/sentra-ai` (tags `latest`, `v1.0`; about 2.6 GB, CPU-only PyTorch). It is
+built and published automatically by GitHub Actions (`.github/workflows/docker-publish.yml`) on every push to `main`.
+While the package is private, run `docker login ghcr.io` before `docker compose pull`. Set
 `SENTRA_IMAGE` to use a different image name. The fine-tuned DistilBERT weights in `models/distilbert/` are
 stored with Git LFS (`git lfs install` before cloning) and are not included in the image.
 
