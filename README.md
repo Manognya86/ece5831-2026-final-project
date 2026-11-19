@@ -22,6 +22,13 @@ through a **FastAPI** gateway with a **Streamlit** dashboard, packaged with **Do
                 risk score ──► policy: allow < review ≤ block ──► LLM / human review / drop
 ```
 
+## Demo video
+
+[`demo/SentraAI_Demo.webm`](demo/SentraAI_Demo.webm) is a 3-minute captioned walkthrough of the dashboard. It shows a
+benign question, a direct injection, an obfuscated attack, a NotInject-style benign prompt, an injection hidden in an email,
+the simulated RAG workflow and the evaluation results. It plays in any browser, VLC or the Windows Media Player.
+It was recorded with `scripts/record_demo.py` (Playwright).
+
 ## Repository layout
 
 | Path | Purpose |
@@ -46,6 +53,7 @@ through a **FastAPI** gateway with a **Streamlit** dashboard, packaged with **Do
 | `scripts/make_report_figures.py` | Builds the report figures from saved metrics |
 | `report/` | Final report (Word `.docx` + LaTeX/PDF), progress report (`.docx`), presentation (`.pptx`), figures and build scripts |
 | `run.py` | Starts the API and the dashboard together |
+| `demo/`, `scripts/record_demo.py` | Demo video and the script that records it |
 | `models/` | Trained weights (MLP, LR, TF-IDF) + training summary |
 | `config/policy.json` | Default policy thresholds |
 | `results/` | Generated metrics (`results.md`, `metrics.json`) and plots |
