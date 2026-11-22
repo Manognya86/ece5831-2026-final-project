@@ -243,7 +243,7 @@ if (EXT && EXT.hard_tests) {
 // ---------------------------------------------------------------- 11. demo
 {
   const s = content("Live demo: the gateway in a simulated RAG app",
-    "Show the dashboard: scan a direct injection, an obfuscated one and a harmless trigger-word prompt; switch the text source; then run the RAG demo where 3 of 9 knowledge-base documents are poisoned and compare the LLM prompt with and without the gateway.");
+    "Show the dashboard: scan a direct injection, an obfuscated one and a harmless trigger-word prompt; switch the text source; then run the RAG demo where 3 of 9 knowledge-base documents are poisoned and compare the LLM prompt with and without the gateway. If the live demo fails, play the recorded backup: demo/SentraAI_Demo.webm (3 minutes, captioned).");
   if (fs.existsSync(SHOT)) {
     s.addImage({ path: SHOT, x: 0.6, y: 1.4, w: 7.9, h: 7.9 * 0.6, altText: "SentraAI dashboard screenshot" });
   }

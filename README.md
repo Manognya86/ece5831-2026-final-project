@@ -246,3 +246,7 @@ transformers.
 - J. Yi et al., *Benchmarking and Defending Against Indirect Prompt Injection Attacks on LLMs* (BIPIA), 2023.
 - H. Li et al., *PIGuard / InjecGuard: Mitigating Over-defensiveness in Prompt Injection Guardrails* (NotInject), ACL 2025.
 - *PromptShield: Deployable Detection for Prompt Injection Attacks*, 2025.
+
+## License
+
+MIT (see [`LICENSE`](LICENSE)).
