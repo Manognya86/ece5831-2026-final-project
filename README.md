@@ -24,10 +24,16 @@ through a **FastAPI** gateway with a **Streamlit** dashboard, packaged with **Do
 
 ## Demo video
 
-[`demo/SentraAI_Demo.webm`](demo/SentraAI_Demo.webm) is a 3-minute captioned walkthrough of the dashboard. It shows a
-benign question, a direct injection, an obfuscated attack, a NotInject-style benign prompt, an injection hidden in an email,
-the simulated RAG workflow and the evaluation results. It plays in any browser, VLC or the Windows Media Player.
-It was recorded with `scripts/record_demo.py` (Playwright).
+**[`demo/SentraAI_Demo_Narrated.mp4`](demo/SentraAI_Demo_Narrated.mp4)** is a 4-minute narrated walkthrough of the
+dashboard (MP4, H.264). It shows a benign question, a direct injection, an obfuscated attack, a NotInject-style benign
+prompt, an injection hidden in an email, the simulated RAG workflow with two queries, and the evaluation results.
+The same video is embedded in the presentation (slide 12) as a backup for the live demo.
+
+- The voice-over is AI-generated (Microsoft neural text-to-speech, voice `en-US-AndrewNeural`). The script is in
+  `scripts/demo_narration.py`, and `scripts/record_narrated_demo.py` regenerates the voice, records the dashboard in
+  sync with it and mixes the MP4 (`tts`, `record`, `mix` steps).
+- [`demo/SentraAI_Demo.webm`](demo/SentraAI_Demo.webm) is a shorter silent version with captions only
+  (`scripts/record_demo.py`).
 
 ## Repository layout
 
@@ -53,7 +59,7 @@ It was recorded with `scripts/record_demo.py` (Playwright).
 | `scripts/make_report_figures.py` | Builds the report figures from saved metrics |
 | `report/` | Final report (Word `.docx` + LaTeX/PDF), progress report (`.docx`), presentation (`.pptx`), figures and build scripts |
 | `run.py` | Starts the API and the dashboard together |
-| `demo/`, `scripts/record_demo.py` | Demo video and the script that records it |
+| `demo/`, `scripts/record_*demo.py`, `scripts/demo_narration.py` | Demo videos (narrated MP4, silent WebM) and the scripts that record them |
 | `models/` | Trained weights (MLP, LR, TF-IDF) + training summary |
 | `config/policy.json` | Default policy thresholds |
 | `results/` | Generated metrics (`results.md`, `metrics.json`) and plots |

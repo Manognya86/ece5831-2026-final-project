@@ -16,3 +16,6 @@ data/processed/
 node_modules/
 package-lock.json
 !Final Project Proposal.pdf
+
+# narrated-demo build files (voice clips, raw recording)
+demo/_build/

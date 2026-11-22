@@ -286,7 +286,7 @@ function finalReport() {
     body("A risk score s is mapped to allow (s < τr), review (τr ≤ s < τb) or block (s ≥ τb), with defaults τr = 0.5 and τb = 0.85. Both thresholds are configurable at runtime."),
 
     sec("V. System"),
-    body("The detector is served by a FastAPI application with endpoints for single and batch scanning, reading and updating the policy, and /v1/rag/screen. That endpoint retrieves documents for a query from a toy HR/IT knowledge base (3 of 9 documents poisoned), screens each one, and returns the LLM prompt with and without the gateway. A Streamlit dashboard provides a text inspector (risk score, decision, highest-risk span, latency), the simulated RAG workflow and the evaluation results. Both run from one Docker image via docker compose."),
+    body("The detector is served by a FastAPI application with endpoints for single and batch scanning, reading and updating the policy, and /v1/rag/screen. That endpoint retrieves documents for a query from a toy HR/IT knowledge base (3 of 9 documents poisoned), screens each one, and returns the LLM prompt with and without the gateway. A Streamlit dashboard provides a text inspector (risk score, decision, highest-risk span, latency), the simulated RAG workflow and the evaluation results. Both run from one Docker image via docker compose. The code, trained models, Docker image and a narrated demo video are available at https://github.com/Manognya86/ECE_term_project."),
 
     sec("VI. Results"),
     body("All metrics use threshold 0.5 unless stated. \"Deployed\" refers to the validation-selected scoring mode (windowed for both models)."),

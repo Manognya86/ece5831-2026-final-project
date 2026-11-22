@@ -14,6 +14,8 @@ const FT = opt("finetuned_transformer_metrics.json");
 const EXT = opt("extensions.json");
 const FIG = (f) => path.join(ROOT, "report", "figures", f);
 const SHOT = path.join(ROOT, "report", "figures", "dashboard.png");
+const VIDEO = path.join(ROOT, "demo", "SentraAI_Demo_Narrated.mp4");
+const VIDEO_COVER = path.join(ROOT, "report", "figures", "demo_cover.png");
 
 // ---------------------------------------------------------------- theme
 const COL = { navy: "0F1B2D", ink: "1E293B", teal: "0E9F8E", tealLight: "D7F2EE", coral: "E4572E",
@@ -243,7 +245,7 @@ if (EXT && EXT.hard_tests) {
 // ---------------------------------------------------------------- 11. demo
 {
   const s = content("Live demo: the gateway in a simulated RAG app",
-    "Show the dashboard: scan a direct injection, an obfuscated one and a harmless trigger-word prompt; switch the text source; then run the RAG demo where 3 of 9 knowledge-base documents are poisoned and compare the LLM prompt with and without the gateway. If the live demo fails, play the recorded backup: demo/SentraAI_Demo.webm (3 minutes, captioned).");
+    "Show the dashboard: scan a direct injection, an obfuscated one and a harmless trigger-word prompt; switch the text source; then run the RAG demo where 3 of 9 knowledge-base documents are poisoned and compare the LLM prompt with and without the gateway. If the live demo fails, go to the next slide and play the narrated demo video (about 4 minutes).");
   if (fs.existsSync(SHOT)) {
     s.addImage({ path: SHOT, x: 0.6, y: 1.4, w: 7.9, h: 7.9 * 0.6, altText: "SentraAI dashboard screenshot" });
   }
@@ -255,6 +257,15 @@ if (EXT && EXT.hard_tests) {
     text(s, t, { x: 9.55, y: 1.55 + i * 1.0, w: 3.3, h: 0.8, fontSize: 15 });
   });
   text(s, "docker compose up  →  localhost:8501", { x: 8.9, y: 6.6, w: 4.0, h: 0.4, fontSize: 13, fontFace: "Courier New", color: COL.grey });
+}
+
+// ---------------------------------------------------------------- 11b. recorded demo (backup)
+if (fs.existsSync(VIDEO)) {
+  const s = content("Recorded demo (backup for the live demo)",
+    "Play this if the live demo is not possible. It is a 4-minute narrated walkthrough of the same steps: the five example texts, the RAG workflow with two queries, and the evaluation tab.");
+  const media = { type: "video", path: VIDEO, x: 2.1, y: 1.3, w: 9.12, h: 5.7, altText: "Narrated SentraAI demo video" };
+  if (fs.existsSync(VIDEO_COVER)) media.cover = "data:image/png;base64," + fs.readFileSync(VIDEO_COVER).toString("base64");
+  s.addMedia(media);
 }
 
 // ---------------------------------------------------------------- 12. lessons
