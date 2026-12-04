@@ -215,7 +215,7 @@ def record():
 
         begin("outro")
         cap("")
-        title("SentraAI", "github.com/Manognya86/ECE_term_project<br><br>Thanks for watching!")
+        title("SentraAI", "github.com/Manognya86/ece5831-2026-final-project<br><br>Thanks for watching!")
         finish()
         wait(1200)
         ctx.close()

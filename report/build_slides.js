@@ -291,7 +291,7 @@ if (fs.existsSync(VIDEO)) {
   const s = pres.addSlide({ masterName: "DARK" });
   s.addText("Thank you", { placeholder: "title" });
   s.addText([{ text: `MLP: F1 ${f3(M.mlp[M.mlp.deploy_mode].test_direct.f1)} on direct attacks at ${pct(M.mlp[M.mlp.deploy_mode].test_direct.fpr)} false positives, ${M.mlp.latency.single_p50_ms.toFixed(1)} ms per text`, options: { breakLine: true } },
-             { text: "Code, trained models and results: github.com/Manognya86/ECE_term_project", options: { breakLine: true, fontSize: 16, color: "8FA3BC" } },
+             { text: "Code, trained models and results: github.com/Manognya86/ece5831-2026-final-project", options: { breakLine: true, fontSize: 16, color: "8FA3BC" } },
              { text: "Questions?", options: { fontSize: 24, bold: true, color: COL.white } }], { placeholder: "body" });
   s.addNotes("Close with the headline numbers and invite questions.");
 }

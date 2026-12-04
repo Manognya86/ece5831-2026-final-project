@@ -184,10 +184,10 @@ def main():
         for _ in range(6):
             pg.mouse.wheel(0, 450)
             wait(1300)
-        cap("The full code, trained models, Docker image and IEEE report are on GitHub: github.com/Manognya86/ECE_term_project")
+        cap("The full code, trained models, Docker image and IEEE report are on GitHub: github.com/Manognya86/ece5831-2026-final-project")
         wait(5000)
         cap("")
-        title("SentraAI", "github.com/Manognya86/ECE_term_project<br><br>Thank you")
+        title("SentraAI", "github.com/Manognya86/ece5831-2026-final-project<br><br>Thank you")
         wait(3500)
         path = pg.video.path()
         ctx.close()

@@ -22,6 +22,21 @@ through a **FastAPI** gateway with a **Streamlit** dashboard, packaged with **Do
                 risk score ──► policy: allow < review ≤ block ──► LLM / human review / drop
 ```
 
+## Project links
+
+| | |
+|---|---|
+| **Final report** (IEEE conference format, 8 pages) | [PDF](report/SentraAI_Final_Report.pdf) · [Word](report/SentraAI_Final_Report.docx) |
+| **Presentation slides** | [report/SentraAI_Presentation.pptx](report/SentraAI_Presentation.pptx) |
+| **Demo video** (narrated, 4 min) | [demo/SentraAI_Demo_Narrated.mp4](demo/SentraAI_Demo_Narrated.mp4) |
+| **How to run (notebook)** | [final-project.ipynb](final-project.ipynb) (all cells executed) |
+| **Dataset** | Google Drive: DRIVE_FOLDER_LINK (folder `ece5831-2026-final-project/dataset/`) |
+| Dataset sources | [deepset/prompt-injections](https://huggingface.co/datasets/deepset/prompt-injections) · [xTRam1/safe-guard-prompt-injection](https://huggingface.co/datasets/xTRam1/safe-guard-prompt-injection) · [BIPIA](https://github.com/microsoft/BIPIA) · [NotInject](https://huggingface.co/datasets/leolee99/NotInject) |
+| Progress report | [report/SentraAI_Progress_Report.docx](report/SentraAI_Progress_Report.docx) |
+
+The dataset can also be rebuilt from the public sources with `python -m sentra.download && python -m sentra.data`.
+`python scripts/make_drive_folder.py` packs the Google Drive folder (`dataset/`, `presentation/`, `report/`) into `dist/`.
+
 ## Demo video
 
 **[`demo/SentraAI_Demo_Narrated.mp4`](demo/SentraAI_Demo_Narrated.mp4)** is a 4-minute narrated walkthrough of the
@@ -78,8 +93,8 @@ The same video is embedded in the presentation (slide 12) as a backup for the li
 **1. Get the code and install dependencies** (Python 3.10+):
 
 ```bash
-git clone https://github.com/Manognya86/ECE_term_project.git
-cd ECE_term_project
+git clone https://github.com/Manognya86/ece5831-2026-final-project.git
+cd ece5831-2026-final-project
 pip install -r requirements.txt
 ```
 
@@ -152,20 +167,17 @@ npm install docx@9.5.1
 node report/build_docx.js
 ```
 
-The presentation is `report/SentraAI_Presentation.pptx` (13 slides, numbers read from `results/`). To rebuild it:
+The presentation is `report/SentraAI_Presentation.pptx` (14 slides, numbers read from `results/`). To rebuild it:
 
 ```bash
 npm install pptxgenjs@3.12.0
 node report/build_slides.js
 ```
 
-The LaTeX version of the final report (`report/sentra_report.tex` / `.pdf`) builds with:
+`report/SentraAI_Final_Report.pdf` is exported from the Word file (File → Save As → PDF).
 
-```bash
-cd report
-pdflatex sentra_report.tex
-pdflatex sentra_report.tex
-```
+The notebook `final-project.ipynb` is generated and executed by `python scripts/make_notebook.py`
+(needs `pip install nbformat nbclient ipykernel`).
 
 ## API
 
@@ -202,7 +214,7 @@ Current run (v2, threshold 0.5, CPU). The over-defense mitigation is documented 
 | NotInject over-defense FPR (v1 → v2, lower is better) | 16.5% → **8.3%** | 25.4% → 18.0% | 43.4% | 8.8% |
 | Latency p50, short prompt (CPU) | **0.89 ms** | 1.33 ms | 63 ms | 13.8 ms |
 
-The full write-up is the IEEE-format report [`report/sentra_report.pdf`](report/sentra_report.pdf).
+The full write-up is the IEEE-format report [`report/SentraAI_Final_Report.pdf`](report/SentraAI_Final_Report.pdf).
 
 Key findings so far:
 

@@ -7,7 +7,7 @@ data/processed/
 # local tooling / course documents
 .claude/
 *.pdf
-!report/sentra_report.pdf
+!report/SentraAI_Final_Report.pdf
 # LaTeX build artifacts
 *.aux
 *.log
@@ -19,3 +19,5 @@ package-lock.json
 
 # narrated-demo build files (voice clips, raw recording)
 demo/_build/
+# Google Drive upload folder (built by scripts/make_drive_folder.py)
+dist/

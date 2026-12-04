@@ -1,4 +1,4 @@
-"""Generate the figures used in report/sentra_report.tex from saved metrics.
+"""Generate the figures used in the final report and slides from saved metrics.
 
 Usage:  python scripts/make_report_figures.py
 Reads results/metrics.json, results/v1_before_overdefense/metrics.json and (optionally)
