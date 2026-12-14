@@ -34,6 +34,7 @@ through a **FastAPI** gateway with a **Streamlit** dashboard, packaged with **Do
 | **Dataset** | Google Drive: DRIVE_FOLDER_LINK (folder `ece5831-2026-final-project/dataset/`) |
 | Dataset sources | [deepset/prompt-injections](https://huggingface.co/datasets/deepset/prompt-injections) · [xTRam1/safe-guard-prompt-injection](https://huggingface.co/datasets/xTRam1/safe-guard-prompt-injection) · [BIPIA](https://github.com/microsoft/BIPIA) · [NotInject](https://huggingface.co/datasets/leolee99/NotInject) |
 | Progress report | [report/SentraAI_Progress_Report.docx](report/SentraAI_Progress_Report.docx) |
+| Submission checklist | [SUBMISSION.md](SUBMISSION.md) |
 
 The dataset can also be rebuilt from the public sources with `python -m sentra.download && python -m sentra.data`.
 `python scripts/make_drive_folder.py` packs the Google Drive folder (`dataset/`, `presentation/`, `report/`) into `dist/`.
