@@ -28,16 +28,14 @@ through a **FastAPI** gateway with a **Streamlit** dashboard, packaged with **Do
 |---|---|
 | **Final report** (IEEE conference format, 8 pages) | [PDF](report/SentraAI_Final_Report.pdf) · [Word](report/SentraAI_Final_Report.docx) |
 | **Presentation slides** | [report/SentraAI_Presentation.pptx](report/SentraAI_Presentation.pptx) |
-| **Presentation script** (10 min, with speaker split and Q&A) | [Word](report/SentraAI_Presentation_Script.docx) · [Markdown](report/SentraAI_Presentation_Script.md) |
+| **Presentation script** (10 min, with speaker split and Q&A) | [report/SentraAI_Presentation_Script.docx](report/SentraAI_Presentation_Script.docx) |
 | **Demo video** (narrated, 4 min) | [demo/SentraAI_Demo_Narrated.mp4](demo/SentraAI_Demo_Narrated.mp4) |
 | **How to run (notebook)** | [final-project.ipynb](final-project.ipynb) (all cells executed) |
 | **Dataset** | Google Drive: DRIVE_FOLDER_LINK (folder `ece5831-2026-final-project/dataset/`) |
 | Dataset sources | [deepset/prompt-injections](https://huggingface.co/datasets/deepset/prompt-injections) · [xTRam1/safe-guard-prompt-injection](https://huggingface.co/datasets/xTRam1/safe-guard-prompt-injection) · [BIPIA](https://github.com/microsoft/BIPIA) · [NotInject](https://huggingface.co/datasets/leolee99/NotInject) |
 | Progress report | [report/SentraAI_Progress_Report.docx](report/SentraAI_Progress_Report.docx) |
-| Submission checklist | [SUBMISSION.md](SUBMISSION.md) |
 
 The dataset can also be rebuilt from the public sources with `python -m sentra.download && python -m sentra.data`.
-`python scripts/make_drive_folder.py` packs the Google Drive folder (`dataset/`, `presentation/`, `report/`) into `dist/`.
 
 ## Demo video
 
@@ -46,11 +44,7 @@ dashboard (MP4, H.264). It shows a benign question, a direct injection, an obfus
 prompt, an injection hidden in an email, the simulated RAG workflow with two queries, and the evaluation results.
 The same video is embedded in the presentation (slide 12) as a backup for the live demo.
 
-- The voice-over is AI-generated (Microsoft neural text-to-speech, voice `en-US-AndrewNeural`). The script is in
-  `scripts/demo_narration.py`, and `scripts/record_narrated_demo.py` regenerates the voice, records the dashboard in
-  sync with it and mixes the MP4 (`tts`, `record`, `mix` steps).
-- [`demo/SentraAI_Demo.webm`](demo/SentraAI_Demo.webm) is a shorter silent version with captions only
-  (`scripts/record_demo.py`).
+The voice-over is AI-generated (Microsoft neural text-to-speech).
 
 ## Repository layout
 
@@ -74,10 +68,10 @@ The same video is embedded in the presentation (slide 12) as a backup for the li
 | `sentra/study_regularisation.py` | MLP weight-decay / width study |
 | `sentra/evaluate_extensions.py` | Source-aware, hard-test, regularisation and fine-tuning results -> `results/extensions.md` |
 | `scripts/make_report_figures.py` | Builds the report figures from saved metrics |
-| `report/` | Final report (Word `.docx` + PDF), progress report (`.docx`), presentation (`.pptx`) and its script, figures and build scripts |
+| `report/` | Final report (Word `.docx` + PDF), progress report (`.docx`), presentation (`.pptx`) and its script, report figures |
 | `run.py` | Starts the API and the dashboard together |
-| `final-project.ipynb`, `scripts/make_notebook.py` | Executed notebook showing how to run the project, and the script that builds it |
-| `demo/`, `scripts/record_*demo.py`, `scripts/demo_narration.py` | Demo videos (narrated MP4, silent WebM) and the scripts that record them |
+| `final-project.ipynb` | Executed notebook showing how to run the project |
+| `demo/` | Narrated demo video (MP4) |
 | `models/` | Trained weights (MLP, LR, TF-IDF) + training summary |
 | `config/policy.json` | Default policy thresholds |
 | `results/` | Generated metrics (`results.md`, `metrics.json`) and plots |
@@ -159,28 +153,6 @@ python scripts/make_report_figures.py      # figures  -> report/figures/
 ```
 
 The transformer baseline also needs `pip install transformers sentencepiece`.
-
-### Build the report
-
-Word versions are in `report/`: `SentraAI_Final_Report.docx` (IEEE-style final report) and
-`SentraAI_Progress_Report.docx` (progress report). To rebuild them (needs Node.js):
-
-```bash
-npm install docx@9.5.1
-node report/build_docx.js
-```
-
-The presentation is `report/SentraAI_Presentation.pptx` (14 slides, numbers read from `results/`). To rebuild it:
-
-```bash
-npm install pptxgenjs@3.12.0
-node report/build_slides.js
-```
-
-`report/SentraAI_Final_Report.pdf` is exported from the Word file (File → Save As → PDF).
-
-The notebook `final-project.ipynb` is generated and executed by `python scripts/make_notebook.py`
-(needs `pip install nbformat nbclient ipykernel`).
 
 ## API
 
