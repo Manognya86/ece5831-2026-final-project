@@ -26,9 +26,8 @@ through a **FastAPI** gateway with a **Streamlit** dashboard, packaged with **Do
 
 | | |
 |---|---|
-| **Final report** (IEEE conference format, 8 pages) | [PDF](report/SentraAI_Final_Report.pdf) · [Word](report/SentraAI_Final_Report.docx) |
+| **Final report** (IEEE conference format, 8 pages) | [report/SentraAI_Final_Report.pdf](report/SentraAI_Final_Report.pdf) |
 | **Presentation slides** | [report/SentraAI_Presentation.pptx](report/SentraAI_Presentation.pptx) |
-| **Presentation script** (10 min, with speaker split and Q&A) | [report/SentraAI_Presentation_Script.docx](report/SentraAI_Presentation_Script.docx) |
 | **Demo video** (narrated, 4 min) | [demo/SentraAI_Demo_Narrated.mp4](demo/SentraAI_Demo_Narrated.mp4) |
 | **How to run (notebook)** | [final-project.ipynb](final-project.ipynb) (all cells executed) |
 | **Dataset** | Google Drive: DRIVE_FOLDER_LINK (folder `ece5831-2026-final-project/dataset/`) |
@@ -68,7 +67,7 @@ The voice-over is AI-generated (Microsoft neural text-to-speech).
 | `sentra/study_regularisation.py` | MLP weight-decay / width study |
 | `sentra/evaluate_extensions.py` | Source-aware, hard-test, regularisation and fine-tuning results -> `results/extensions.md` |
 | `scripts/make_report_figures.py` | Builds the report figures from saved metrics |
-| `report/` | Final report (Word `.docx` + PDF), progress report (`.docx`), presentation (`.pptx`) and its script, report figures |
+| `report/` | Final report (PDF), progress report (`.docx`), presentation (`.pptx`), report figures |
 | `run.py` | Starts the API and the dashboard together |
 | `final-project.ipynb` | Executed notebook showing how to run the project |
 | `demo/` | Narrated demo video (MP4) |
