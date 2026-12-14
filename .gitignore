@@ -4,8 +4,7 @@ __pycache__/
 .pytest_cache/
 data/raw/
 data/processed/
-# local tooling / course documents
-.claude/
+# course documents
 *.pdf
 !report/SentraAI_Final_Report.pdf
 # LaTeX build artifacts
