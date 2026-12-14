@@ -74,8 +74,9 @@ The same video is embedded in the presentation (slide 12) as a backup for the li
 | `sentra/study_regularisation.py` | MLP weight-decay / width study |
 | `sentra/evaluate_extensions.py` | Source-aware, hard-test, regularisation and fine-tuning results -> `results/extensions.md` |
 | `scripts/make_report_figures.py` | Builds the report figures from saved metrics |
-| `report/` | Final report (Word `.docx` + LaTeX/PDF), progress report (`.docx`), presentation (`.pptx`), figures and build scripts |
+| `report/` | Final report (Word `.docx` + PDF), progress report (`.docx`), presentation (`.pptx`) and its script, figures and build scripts |
 | `run.py` | Starts the API and the dashboard together |
+| `final-project.ipynb`, `scripts/make_notebook.py` | Executed notebook showing how to run the project, and the script that builds it |
 | `demo/`, `scripts/record_*demo.py`, `scripts/demo_narration.py` | Demo videos (narrated MP4, silent WebM) and the scripts that record them |
 | `models/` | Trained weights (MLP, LR, TF-IDF) + training summary |
 | `config/policy.json` | Default policy thresholds |
